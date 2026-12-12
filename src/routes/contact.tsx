@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { supabase } from "@/integrations/supabase/client";
+import { submitContactMessage } from "@/server/public.functions";
 import { ORG } from "@/lib/site";
 import pageHeroImage from "@/assets/About-hero.jpeg";
 
@@ -41,27 +41,23 @@ function Contact() {
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const form = new FormData(e.currentTarget);
-    const parsed = schema.safeParse(Object.fromEntries(form));
+    const formEl = e.currentTarget;
+    const parsed = schema.safeParse(Object.fromEntries(new FormData(formEl)));
     if (!parsed.success) {
       toast.error(parsed.error.issues[0]?.message ?? "Please check the form");
       return;
     }
     setSaving(true);
-    const { error } = await supabase.from("contact_messages").insert({
-      name: parsed.data.name,
-      email: parsed.data.email,
-      phone: parsed.data.phone ?? null,
-      subject: parsed.data.subject ?? null,
-      message: parsed.data.message,
-    });
-    setSaving(false);
-    if (error) {
+    try {
+      await submitContactMessage({ data: parsed.data });
+    } catch {
       toast.error("We couldn't send your message. Please try again.");
       return;
+    } finally {
+      setSaving(false);
     }
     toast.success("Message sent. We'll get back to you shortly.");
-    e.currentTarget.reset();
+    formEl.reset();
   }
 
   return (

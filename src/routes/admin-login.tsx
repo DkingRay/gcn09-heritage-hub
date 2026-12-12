@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { adminLogin } from "@/lib/admin-auth";
+import { authClient } from "@/lib/auth-client";
 import { CREST_URL, ORG } from "@/lib/site";
 
 export const Route = createFileRoute("/admin-login")({
@@ -31,13 +31,19 @@ function AdminLogin() {
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
-    await new Promise((r) => setTimeout(r, 500));
-    const ok = adminLogin(email, password);
-    setBusy(false);
-    if (!ok) {
+    const { data, error } = await authClient.signIn.email({ email: email.trim(), password });
+    if (error || !data) {
+      setBusy(false);
       toast.error("Invalid administrator credentials.");
       return;
     }
+    if ((data.user as { role?: string }).role !== "admin") {
+      await authClient.signOut();
+      setBusy(false);
+      toast.error("This account does not have administrator access.");
+      return;
+    }
+    setBusy(false);
     toast.success("Welcome, administrator.");
     navigate({ to: "/admin" });
   }

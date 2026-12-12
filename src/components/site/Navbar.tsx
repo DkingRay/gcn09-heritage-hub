@@ -9,7 +9,7 @@ export function Navbar() {
   const [open, setOpen] = useState(false);
   const { pathname } = useRouterState({ select: (s) => s.location });
   const { user } = useSession();
-  const { data: isAdmin } = useIsAdmin(user?.id);
+  const { data: isAdmin } = useIsAdmin();
 
   return (
     <header className="sticky top-0 z-50 border-b border-border/70 bg-background/90 backdrop-blur-lg">

@@ -23,13 +23,17 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as NewsRouteImport } from './routes/news'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ProjectsRouteImport } from './routes/projects'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SupportRouteImport } from './routes/support'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as VolunteerRouteImport } from './routes/volunteer'
+import { Route as ApiMemberPhotoRouteImport } from './routes/api/member-photo'
 import { Route as MemberDashboardRouteImport } from './routes/member.dashboard'
 import { Route as MembershipRegisterRouteImport } from './routes/membership.register'
 import { Route as NewsSlugRouteImport } from './routes/news.$slug'
 import { Route as ProjectsSlugRouteImport } from './routes/projects.$slug'
+import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as ApiPhotosMemberIdRouteImport } from './routes/api/photos/$memberId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -101,6 +105,11 @@ const ProjectsRoute = ProjectsRouteImport.update({
   path: '/projects',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SupportRoute = SupportRouteImport.update({
   id: '/support',
   path: '/support',
@@ -114,6 +123,11 @@ const TermsRoute = TermsRouteImport.update({
 const VolunteerRoute = VolunteerRouteImport.update({
   id: '/volunteer',
   path: '/volunteer',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiMemberPhotoRoute = ApiMemberPhotoRouteImport.update({
+  id: '/api/member-photo',
+  path: '/api/member-photo',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MemberDashboardRoute = MemberDashboardRouteImport.update({
@@ -136,6 +150,16 @@ const ProjectsSlugRoute = ProjectsSlugRouteImport.update({
   path: '/$slug',
   getParentRoute: () => ProjectsRoute,
 } as any)
+const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
+  id: '/api/auth/$',
+  path: '/api/auth/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPhotosMemberIdRoute = ApiPhotosMemberIdRouteImport.update({
+  id: '/api/photos/$memberId',
+  path: '/api/photos/$memberId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -152,13 +176,17 @@ export interface FileRoutesByFullPath {
   '/news': typeof NewsRouteWithChildren
   '/privacy': typeof PrivacyRoute
   '/projects': typeof ProjectsRouteWithChildren
+  '/reset-password': typeof ResetPasswordRoute
   '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
   '/volunteer': typeof VolunteerRoute
+  '/api/member-photo': typeof ApiMemberPhotoRoute
   '/member/dashboard': typeof MemberDashboardRoute
   '/membership/register': typeof MembershipRegisterRoute
   '/news/$slug': typeof NewsSlugRoute
   '/projects/$slug': typeof ProjectsSlugRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/photos/$memberId': typeof ApiPhotosMemberIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -175,13 +203,17 @@ export interface FileRoutesByTo {
   '/news': typeof NewsRouteWithChildren
   '/privacy': typeof PrivacyRoute
   '/projects': typeof ProjectsRouteWithChildren
+  '/reset-password': typeof ResetPasswordRoute
   '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
   '/volunteer': typeof VolunteerRoute
+  '/api/member-photo': typeof ApiMemberPhotoRoute
   '/member/dashboard': typeof MemberDashboardRoute
   '/membership/register': typeof MembershipRegisterRoute
   '/news/$slug': typeof NewsSlugRoute
   '/projects/$slug': typeof ProjectsSlugRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/photos/$memberId': typeof ApiPhotosMemberIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -199,13 +231,17 @@ export interface FileRoutesById {
   '/news': typeof NewsRouteWithChildren
   '/privacy': typeof PrivacyRoute
   '/projects': typeof ProjectsRouteWithChildren
+  '/reset-password': typeof ResetPasswordRoute
   '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
   '/volunteer': typeof VolunteerRoute
+  '/api/member-photo': typeof ApiMemberPhotoRoute
   '/member/dashboard': typeof MemberDashboardRoute
   '/membership/register': typeof MembershipRegisterRoute
   '/news/$slug': typeof NewsSlugRoute
   '/projects/$slug': typeof ProjectsSlugRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/photos/$memberId': typeof ApiPhotosMemberIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -224,13 +260,17 @@ export interface FileRouteTypes {
     | '/news'
     | '/privacy'
     | '/projects'
+    | '/reset-password'
     | '/support'
     | '/terms'
     | '/volunteer'
+    | '/api/member-photo'
     | '/member/dashboard'
     | '/membership/register'
     | '/news/$slug'
     | '/projects/$slug'
+    | '/api/auth/$'
+    | '/api/photos/$memberId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -247,13 +287,17 @@ export interface FileRouteTypes {
     | '/news'
     | '/privacy'
     | '/projects'
+    | '/reset-password'
     | '/support'
     | '/terms'
     | '/volunteer'
+    | '/api/member-photo'
     | '/member/dashboard'
     | '/membership/register'
     | '/news/$slug'
     | '/projects/$slug'
+    | '/api/auth/$'
+    | '/api/photos/$memberId'
   id:
     | '__root__'
     | '/'
@@ -270,13 +314,17 @@ export interface FileRouteTypes {
     | '/news'
     | '/privacy'
     | '/projects'
+    | '/reset-password'
     | '/support'
     | '/terms'
     | '/volunteer'
+    | '/api/member-photo'
     | '/member/dashboard'
     | '/membership/register'
     | '/news/$slug'
     | '/projects/$slug'
+    | '/api/auth/$'
+    | '/api/photos/$memberId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -294,11 +342,15 @@ export interface RootRouteChildren {
   NewsRoute: typeof NewsRouteWithChildren
   PrivacyRoute: typeof PrivacyRoute
   ProjectsRoute: typeof ProjectsRouteWithChildren
+  ResetPasswordRoute: typeof ResetPasswordRoute
   SupportRoute: typeof SupportRoute
   TermsRoute: typeof TermsRoute
   VolunteerRoute: typeof VolunteerRoute
+  ApiMemberPhotoRoute: typeof ApiMemberPhotoRoute
   MemberDashboardRoute: typeof MemberDashboardRoute
   MembershipRegisterRoute: typeof MembershipRegisterRoute
+  ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiPhotosMemberIdRoute: typeof ApiPhotosMemberIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -401,6 +453,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjectsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/support': {
       id: '/support'
       path: '/support'
@@ -420,6 +479,13 @@ declare module '@tanstack/react-router' {
       path: '/volunteer'
       fullPath: '/volunteer'
       preLoaderRoute: typeof VolunteerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/member-photo': {
+      id: '/api/member-photo'
+      path: '/api/member-photo'
+      fullPath: '/api/member-photo'
+      preLoaderRoute: typeof ApiMemberPhotoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/member/dashboard': {
@@ -449,6 +515,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/projects/$slug'
       preLoaderRoute: typeof ProjectsSlugRouteImport
       parentRoute: typeof ProjectsRoute
+    }
+    '/api/auth/$': {
+      id: '/api/auth/$'
+      path: '/api/auth/$'
+      fullPath: '/api/auth/$'
+      preLoaderRoute: typeof ApiAuthSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/photos/$memberId': {
+      id: '/api/photos/$memberId'
+      path: '/api/photos/$memberId'
+      fullPath: '/api/photos/$memberId'
+      preLoaderRoute: typeof ApiPhotosMemberIdRouteImport
+      parentRoute: typeof rootRouteImport
     }
   }
 }
@@ -490,11 +570,15 @@ const rootRouteChildren: RootRouteChildren = {
   NewsRoute: NewsRouteWithChildren,
   PrivacyRoute: PrivacyRoute,
   ProjectsRoute: ProjectsRouteWithChildren,
+  ResetPasswordRoute: ResetPasswordRoute,
   SupportRoute: SupportRoute,
   TermsRoute: TermsRoute,
   VolunteerRoute: VolunteerRoute,
+  ApiMemberPhotoRoute: ApiMemberPhotoRoute,
   MemberDashboardRoute: MemberDashboardRoute,
   MembershipRegisterRoute: MembershipRegisterRoute,
+  ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiPhotosMemberIdRoute: ApiPhotosMemberIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

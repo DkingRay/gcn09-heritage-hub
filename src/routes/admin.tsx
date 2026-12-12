@@ -23,7 +23,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { isAdminLoggedIn } from "@/lib/admin-auth";
+import { useIsAdmin } from "@/hooks/useSession";
 import { slugify } from "@/lib/admin";
 import {
   adminList,
@@ -31,7 +31,7 @@ import {
   adminInsert,
   adminUpdate,
   adminDelete,
-} from "@/routes/admin-api";
+} from "@/server/admin.functions";
 import AdminLayout, { type AdminSection } from "@/components/admin/AdminLayout";
 import {
   Users,
@@ -97,16 +97,13 @@ function InlineEdit({
 
 function AdminDashboard() {
   const navigate = useNavigate();
-  const [authorized, setAuthorized] = useState<boolean | null>(null);
+  const { data: isAdmin, isLoading: checkingAdmin } = useIsAdmin();
+  const authorized = !checkingAdmin && isAdmin;
   const [active, setActive] = useState<AdminSection>("overview");
 
   useEffect(() => {
-    if (!isAdminLoggedIn()) {
-      navigate({ to: "/admin-login" });
-      return;
-    }
-    setAuthorized(true);
-  }, [navigate]);
+    if (!checkingAdmin && !isAdmin) navigate({ to: "/admin-login" });
+  }, [checkingAdmin, isAdmin, navigate]);
 
   const [overview, setOverview] = useState<{
     members: number;
@@ -129,7 +126,7 @@ function AdminDashboard() {
     refreshOverview();
   }, [authorized]);
 
-  if (authorized === null) {
+  if (!authorized) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-zinc-950">
         <p className="text-zinc-400">Loading admin…</p>

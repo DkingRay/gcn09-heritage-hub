@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Progress } from "@/components/ui/progress";
-import { supabase } from "@/integrations/supabase/client";
+import { registerMember, type RegistrationInput } from "@/server/member.functions";
 import { CONTRIBUTION_OPTIONS, CREST_URL, EMPLOYMENT_TYPES, ORG } from "@/lib/site";
 
 export const Route = createFileRoute("/membership/register")({
@@ -159,45 +159,21 @@ function RegisterPage() {
     }
 
     setBusy(true);
-    const { data: signUp, error: signUpError } = await supabase.auth.signUp({
+    const payload: RegistrationInput = {
       email: parsed.data.email,
       password: parsed.data.password,
-      options: { emailRedirectTo: window.location.origin },
-    });
-    if (signUpError || !signUp.user) {
-      setBusy(false);
-      toast.error(signUpError?.message ?? "We couldn't create your account.");
-      return;
-    }
-
-    let photoPath: string | null = null;
-    if (photoFile && signUp.session) {
-      const ext = photoFile.name.split(".").pop() ?? "jpg";
-      const path = `${signUp.user.id}/profile.${ext}`;
-      const { error: uploadError } = await supabase.storage
-        .from("member-photos")
-        .upload(path, photoFile, { upsert: true });
-      if (!uploadError) photoPath = path;
-    }
-
-    const payload = {
-      user_id: signUp.user.id,
-      membership_id: "",
       first_name: form.first_name ?? "",
       middle_name: form.middle_name ?? null,
       last_name: form.last_name ?? "",
       preferred_name: form.preferred_name ?? null,
       gender: form.gender ?? null,
       date_of_birth: form.date_of_birth || null,
-      photo_url: photoPath,
       phone: form.phone ?? null,
       whatsapp: form.whatsapp ?? null,
-      email: parsed.data.email,
       address: form.address ?? null,
       city: form.city ?? null,
       state: form.state ?? null,
       country: form.country ?? null,
-      set_year: "2009",
       house: form.house ?? null,
       class_department: form.class_department ?? null,
       year_joined: form.year_joined ?? null,
@@ -226,20 +202,30 @@ function RegisterPage() {
       other_interest: form.other_interest ?? null,
     };
 
-    const { data: member, error: memberError } = await supabase
-      .from("members")
-      .insert(payload)
-      .select("membership_id")
-      .maybeSingle();
-
-    setBusy(false);
-    if (memberError) {
-      toast.error(
-        "Your account was created, but we couldn't save your membership details. Please sign in and complete your profile.",
-      );
+    let membership: { membershipId: string };
+    try {
+      membership = await registerMember({ data: payload });
+    } catch (error) {
+      setBusy(false);
+      toast.error(error instanceof Error ? error.message : "We couldn't create your account.");
       return;
     }
-    setMembershipId(member?.membership_id ?? null);
+
+    // The new member is now signed in, so the photo can be uploaded to their record.
+    if (photoFile) {
+      const body = new FormData();
+      body.append("photo", photoFile);
+      const res = await fetch("/api/member-photo", { method: "POST", body }).catch(() => null);
+      if (!res?.ok) {
+        const message = (await res?.json().catch(() => null))?.error;
+        toast.warning(
+          `Your registration was saved, but the photo wasn't uploaded${message ? `: ${message}` : ""}. You can add it later.`,
+        );
+      }
+    }
+
+    setBusy(false);
+    setMembershipId(membership.membershipId);
     toast.success("Registration submitted successfully.");
   }
 
@@ -268,12 +254,12 @@ function RegisterPage() {
               <p className="mt-3 text-3xl font-bold text-brand">{membershipId}</p>
               <p className="mt-4 text-sm text-muted-foreground">
                 Your membership status is <strong>Pending</strong> until an administrator reviews and
-                approves your application. Please check your email to confirm your address.
+                approves your application. You're signed in and can view your dashboard now.
               </p>
             </div>
             <div className="mt-9 flex flex-col justify-center gap-3 sm:flex-row">
               <Button asChild size="lg" className="rounded-full px-8">
-                <Link to="/login">Go to member login</Link>
+                <Link to="/member/dashboard">Go to my dashboard</Link>
               </Button>
               <Button asChild size="lg" variant="outline" className="rounded-full px-8">
                 <Link to="/">Back to homepage</Link>
@@ -330,10 +316,20 @@ function RegisterPage() {
                   <Input
                     id="photo"
                     type="file"
-                    accept="image/*"
+                    accept="image/jpeg,image/png,image/webp"
                     className="mt-2 h-12 pt-2.5"
-                    onChange={(e) => setPhotoFile(e.target.files?.[0] ?? null)}
+                    onChange={(e) => {
+                      const file = e.target.files?.[0] ?? null;
+                      if (file && file.size > 5 * 1024 * 1024) {
+                        toast.error("The photo must be 5 MB or smaller.");
+                        e.target.value = "";
+                        setPhotoFile(null);
+                        return;
+                      }
+                      setPhotoFile(file);
+                    }}
                   />
+                  <p className="mt-1 text-xs text-muted-foreground">JPG, PNG or WebP, up to 5 MB.</p>
                 </div>
                 <Field id="phone" label="Phone Number" value={form.phone ?? ""} onChange={set("phone")} />
                 <Field id="whatsapp" label="WhatsApp Number" value={form.whatsapp ?? ""} onChange={set("whatsapp")} />

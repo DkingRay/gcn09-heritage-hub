@@ -13,16 +13,17 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useAdminDelete, useAdminInsert, useAdminList, useAdminUpdate } from "@/lib/admin";
-import type { Database } from "@/integrations/supabase/types";
+import type {
+  AlbumRow,
+  ImageRow,
+  ContentRow,
+  EventRegistrationRow as RegistrationRow,
+  EventRow,
+} from "@/server/schema";
+import { adminListUsers, adminSetRole } from "@/server/admin.functions";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 
-type Tables = Database["public"]["Tables"];
-type AlbumRow = Tables["gallery_albums"]["Row"];
-type ImageRow = Tables["gallery_images"]["Row"];
-type ContentRow = Tables["site_content"]["Row"];
-type RegistrationRow = Tables["event_registrations"]["Row"];
-type EventRow = Tables["events"]["Row"];
-type MemberRow = Tables["members"]["Row"];
-type RoleRow = Tables["user_roles"]["Row"];
 
 export function Panel({
   title,
@@ -242,9 +243,9 @@ export function GalleryPanel() {
 
 export function SiteContentPanel() {
   const { data, isLoading } = useAdminList("site_content", "label", true);
-  const update = useAdminUpdate("site_content", "key");
+  const update = useAdminUpdate("site_content");
   const insert = useAdminInsert("site_content");
-  const remove = useAdminDelete("site_content", "key");
+  const remove = useAdminDelete("site_content");
 
   const rows = (data ?? []) as ContentRow[];
   const [drafts, setDrafts] = useState<Record<string, string>>({});
@@ -431,20 +432,21 @@ export function RegistrationsPanel() {
 /* ------------------------------------------------------------------- Roles */
 
 export function RolesPanel() {
-  const roles = useAdminList("user_roles", "created_at", false);
-  const members = useAdminList("members", "created_at", false);
-  const insert = useAdminInsert("user_roles");
-  const remove = useAdminDelete("user_roles");
+  const qc = useQueryClient();
+  const users = useQuery({ queryKey: ["admin", "users"], queryFn: () => adminListUsers() });
+  const setRole = useMutation({
+    mutationFn: (v: { userId: string; role: "member" | "admin" }) => adminSetRole({ data: v }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["admin", "users"] });
+      toast.success("Saved.");
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
   const [userId, setUserId] = useState("");
 
-  const roleRows = (roles.data ?? []) as RoleRow[];
-  const memberRows = (members.data ?? []) as MemberRow[];
-  const nameFor = (uid: string) => {
-    const m = memberRows.find((x) => x.user_id === uid);
-    return m ? `${m.first_name} ${m.last_name} · ${m.email}` : uid;
-  };
-  const admins = roleRows.filter((r) => r.role === "admin");
-  const candidates = memberRows.filter((m) => !admins.some((a) => a.user_id === m.user_id));
+  const all = users.data ?? [];
+  const admins = all.filter((u) => u.role === "admin");
+  const candidates = all.filter((u) => u.role !== "admin");
 
   return (
     <div className="space-y-6">
@@ -453,18 +455,19 @@ export function RolesPanel() {
         description="Administrators can manage every part of this website. Grant access sparingly."
       >
         <div className="space-y-3">
-          {roles.isLoading ? <Skeleton className="h-20 w-full" /> : null}
-          {!roles.isLoading && admins.length === 0 ? <Empty label="No administrators." /> : null}
-          {admins.map((r) => (
-            <Row key={r.id}>
+          {users.isLoading ? <Skeleton className="h-20 w-full" /> : null}
+          {!users.isLoading && admins.length === 0 ? <Empty label="No administrators." /> : null}
+          {admins.map((u) => (
+            <Row key={u.id}>
               <p className="min-w-0 truncate font-semibold text-brand-deep">
-                {nameFor(r.user_id)}
+                {u.name} · {u.email}
               </p>
               <Button
                 variant="outline"
                 size="sm"
                 className="rounded-full"
-                onClick={() => remove.mutate(r.id)}
+                disabled={setRole.isPending}
+                onClick={() => setRole.mutate({ userId: u.id, role: "member" })}
               >
                 Revoke admin
               </Button>
@@ -480,21 +483,18 @@ export function RolesPanel() {
               <SelectValue placeholder="Select a member" />
             </SelectTrigger>
             <SelectContent>
-              {candidates.map((m) => (
-                <SelectItem key={m.id} value={m.user_id}>
-                  {m.first_name} {m.last_name} · {m.email}
+              {candidates.map((u) => (
+                <SelectItem key={u.id} value={u.id}>
+                  {u.name} · {u.email}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
           <Button
             className="rounded-full"
-            disabled={!userId || insert.isPending}
+            disabled={!userId || setRole.isPending}
             onClick={() =>
-              insert.mutate(
-                { user_id: userId, role: "admin" },
-                { onSuccess: () => setUserId("") },
-              )
+              setRole.mutate({ userId, role: "admin" }, { onSuccess: () => setUserId("") })
             }
           >
             Grant admin

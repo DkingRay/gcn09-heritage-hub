@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
-import { supabase } from "@/integrations/supabase/client";
+import { authClient } from "@/lib/auth-client";
 import { CREST_URL, ORG } from "@/lib/site";
 
 export const Route = createFileRoute("/login")({
@@ -30,14 +30,17 @@ function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
+  const [remember, setRemember] = useState(true);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { error } = await authClient.signIn.email({ email: email.trim(), password, rememberMe: remember });
     setBusy(false);
     if (error) {
-      toast.error(error.message);
+      toast.error(
+        error.status === 401 ? "Incorrect email or password." : (error.message ?? "Sign-in failed."),
+      );
       return;
     }
     toast.success("Welcome back.");
@@ -49,14 +52,15 @@ function Login() {
       toast.error("Enter your email address first.");
       return;
     }
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/reset-password`,
+    const { error } = await authClient.requestPasswordReset({
+      email: email.trim(),
+      redirectTo: "/reset-password",
     });
     if (error) {
-      toast.error(error.message);
+      toast.error(error.message ?? "We couldn't send the reset link. Please try again.");
       return;
     }
-    toast.success("Password reset link sent to your email.");
+    toast.success("If that email has an account, a reset link is on its way.");
   }
 
   return (
@@ -102,7 +106,7 @@ function Login() {
               </div>
               <div className="flex items-center justify-between gap-3">
                 <label className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Checkbox defaultChecked /> Remember me
+                  <Checkbox checked={remember} onCheckedChange={(v) => setRemember(v === true)} /> Remember me
                 </label>
                 <button
                   type="button"

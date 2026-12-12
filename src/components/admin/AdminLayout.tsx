@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { isAdminLoggedIn, adminLogout } from "@/lib/admin-auth";
+import { authClient } from "@/lib/auth-client";
+import { useIsAdmin } from "@/hooks/useSession";
 import { CREST_URL, ORG } from "@/lib/site";
 import {
   Sidebar,
@@ -53,16 +54,17 @@ export default function AdminLayout({
 }: {
   active: AdminSection;
   onNavigate: (section: AdminSection) => void;
-  pendingCount?: number;
+  pendingCount?: number | undefined;
   children: React.ReactNode;
 }) {
   const navigate = useNavigate();
+  const { data: isAdmin, isLoading } = useIsAdmin();
 
   useEffect(() => {
-    if (!isAdminLoggedIn()) {
+    if (!isLoading && !isAdmin) {
       navigate({ to: "/admin-login" });
     }
-  }, [navigate]);
+  }, [isAdmin, isLoading, navigate]);
 
   return (
     <SidebarProvider>
@@ -116,8 +118,8 @@ export default function AdminLayout({
                 <SidebarMenu>
                   <SidebarMenuItem>
                     <SidebarMenuButton
-                      onClick={() => {
-                        adminLogout();
+                      onClick={async () => {
+                        await authClient.signOut();
                         navigate({ to: "/admin-login" });
                       }}
                       className="text-zinc-400 hover:bg-red-500/10 hover:text-red-400"

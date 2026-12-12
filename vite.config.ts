@@ -16,6 +16,11 @@ export default defineConfig({
   resolve: {
     tsconfigPaths: true,
   },
+  // Must match BETTER_AUTH_URL in .env (http://localhost:3000).
+  server: {
+    port: 3000,
+    strictPort: true,
+  },
   environments: {
     ssr: {
       build: {
