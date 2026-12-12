@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useEvents } from "@/lib/queries";
 import { useSession } from "@/hooks/useSession";
-import { supabase } from "@/integrations/supabase/client";
+import { registerForEvent } from "@/server/public.functions";
 import pageHeroImage from "@/assets/Event-hero.jpeg";
 
 export const Route = createFileRoute("/events")({
@@ -38,15 +38,14 @@ function Events() {
       toast.error("Please sign in as a member to register.");
       return;
     }
-    const { error } = await supabase.from("event_registrations").insert({
-      event_id: eventId,
-      user_id: user.id,
-      email: user.email ?? null,
-    });
-    if (error) {
-      toast.error(
-        error.code === "23505" ? "You are already registered for this event." : error.message,
-      );
+    try {
+      const { alreadyRegistered } = await registerForEvent({ data: { eventId } });
+      if (alreadyRegistered) {
+        toast.info("You are already registered for this event.");
+        return;
+      }
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "We couldn't register you.");
       return;
     }
     toast.success("You're registered. See you there!");

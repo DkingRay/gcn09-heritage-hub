@@ -6,10 +6,10 @@ import { SectionHeading } from "@/components/site/SectionHeading";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { useSession, useMyMember, useIsAdmin, useSignedPhoto } from "@/hooks/useSession";
+import { useSession, useMyMember, useIsAdmin } from "@/hooks/useSession";
 import { useEvents, useNews } from "@/lib/queries";
 import { CREST_URL, ORG } from "@/lib/site";
-import { supabase } from "@/integrations/supabase/client";
+import { authClient } from "@/lib/auth-client";
 
 export const Route = createFileRoute("/member/dashboard")({
   head: () => ({
@@ -28,13 +28,13 @@ function MemberDashboard() {
   const navigate = useNavigate();
   const { user, loading: sessionLoading } = useSession();
   const { data: member, isLoading: memberLoading } = useMyMember(user?.id);
-  const { data: isAdmin } = useIsAdmin(user?.id);
-  const photoUrl = useSignedPhoto(member?.photo_url);
+  const { data: isAdmin } = useIsAdmin();
+  const photoUrl = member?.photo_url ?? null;
   const { data: events } = useEvents(5);
   const { data: news } = useNews(3);
 
   async function handleSignOut() {
-    await supabase.auth.signOut();
+    await authClient.signOut();
     navigate({ to: "/" });
   }
 
@@ -64,6 +64,31 @@ function MemberDashboard() {
             <Button asChild size="lg" className="mt-6 rounded-full">
               <Link to="/login">Sign in</Link>
             </Button>
+          </div>
+        </section>
+      </SiteLayout>
+    );
+  }
+
+  if (!member && !isAdmin) {
+    return (
+      <SiteLayout>
+        <section className="py-24">
+          <div className="mx-auto max-w-xl px-4 text-center">
+            <img src={CREST_URL} alt="GCN crest" className="mx-auto w-20" />
+            <h1 className="mt-6 text-2xl font-bold text-brand-deep">No membership record</h1>
+            <p className="mt-3 text-muted-foreground">
+              You're signed in as {user.email}, but there's no membership record for this account.
+              Please contact the GCN 09 Set team.
+            </p>
+            <div className="mt-6 flex justify-center gap-3">
+              <Button asChild size="lg" className="rounded-full">
+                <Link to="/contact">Contact us</Link>
+              </Button>
+              <Button size="lg" variant="outline" className="rounded-full" onClick={handleSignOut}>
+                Sign out
+              </Button>
+            </div>
           </div>
         </section>
       </SiteLayout>
@@ -232,7 +257,7 @@ function MemberDashboard() {
   );
 }
 
-function InfoRow({ label, value }: { label: string; value?: string | null }) {
+function InfoRow({ label, value }: { label: string; value?: string | null | undefined }) {
   if (!value) return null;
   return (
     <div>

@@ -1,86 +1,25 @@
-import { useEffect, useState } from "react";
-import type { Session } from "@supabase/supabase-js";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { authClient, type AuthUser } from "@/lib/auth-client";
+import { getMe } from "@/server/member.functions";
 
+/** The signed-in user (or null). Updates automatically on sign-in and sign-out. */
 export function useSession() {
-  const [session, setSession] = useState<Session | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    let active = true;
-    supabase.auth.getSession().then(({ data }) => {
-      if (!active) return;
-      setSession(data.session);
-      setLoading(false);
-    });
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, next) => {
-      setSession(next);
-    });
-    return () => {
-      active = false;
-      sub.subscription.unsubscribe();
-    };
-  }, []);
-
-  return { session, user: session?.user ?? null, loading };
+  const { data, isPending } = authClient.useSession();
+  const user = (data?.user ?? null) as AuthUser | null;
+  return { session: data ?? null, user, loading: isPending };
 }
 
+/** True when the signed-in user has the admin role. */
+export function useIsAdmin() {
+  const { user, loading } = useSession();
+  return { data: user?.role === "admin", isLoading: loading };
+}
+
+/** The signed-in member's own record (photo_url is already a viewable address). */
 export function useMyMember(userId?: string | null) {
   return useQuery({
     queryKey: ["my-member", userId],
     enabled: !!userId,
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("members")
-        .select("*")
-        .eq("user_id", userId!)
-        .maybeSingle();
-      if (error) throw error;
-      return data;
-    },
+    queryFn: async () => (await getMe())?.member ?? null,
   });
-}
-
-export function useIsAdmin(userId?: string | null) {
-  return useQuery({
-    queryKey: ["is-admin", userId],
-    enabled: !!userId,
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("user_roles")
-        .select("role")
-        .eq("user_id", userId!)
-        .eq("role", "admin")
-        .maybeSingle();
-      if (error) throw error;
-      return !!data;
-    },
-  });
-}
-
-/** Member photos live in a private bucket, so display needs a signed URL. */
-export function useSignedPhoto(path?: string | null) {
-  const [url, setUrl] = useState<string | null>(null);
-  useEffect(() => {
-    if (!path) {
-      setUrl(null);
-      return;
-    }
-    if (path.startsWith("http")) {
-      setUrl(path);
-      return;
-    }
-    let active = true;
-    supabase.storage
-      .from("member-photos")
-      .createSignedUrl(path, 3600)
-      .then(({ data }) => {
-        if (active) setUrl(data?.signedUrl ?? null);
-      });
-    return () => {
-      active = false;
-    };
-  }, [path]);
-  return url;
 }

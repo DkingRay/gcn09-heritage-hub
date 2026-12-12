@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { supabase } from "@/integrations/supabase/client";
+import { submitSupportPledge } from "@/server/public.functions";
 import { SUPPORT_CAUSES } from "@/lib/site";
 import pageHeroImage from "@/assets/Hero5.jpeg";
 
@@ -53,18 +53,13 @@ function Support() {
       return;
     }
     setSaving(true);
-    const { error } = await supabase.from("support_pledges").insert({
-      name: parsed.data.name ?? null,
-      email: parsed.data.email,
-      phone: parsed.data.phone ?? null,
-      cause,
-      amount: parsed.data.amount,
-      message: parsed.data.message ?? null,
-    });
-    setSaving(false);
-    if (error) {
+    try {
+      await submitSupportPledge({ data: { ...parsed.data, cause } });
+    } catch {
       toast.error("We couldn't record your pledge. Please try again.");
       return;
+    } finally {
+      setSaving(false);
     }
     toast.success("Thank you. Your pledge has been recorded and our team will be in touch.");
     form.reset();

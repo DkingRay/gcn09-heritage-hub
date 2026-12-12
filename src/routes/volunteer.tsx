@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { supabase } from "@/integrations/supabase/client";
+import { submitVolunteerApplication } from "@/server/public.functions";
 import { CONTRIBUTION_OPTIONS } from "@/lib/site";
 import pageHeroImage from "@/assets/page-news.jpeg";
 
@@ -49,19 +49,13 @@ function Volunteer() {
       return;
     }
     setSaving(true);
-    const { error } = await supabase.from("volunteer_applications").insert({
-      name: parsed.data.name,
-      email: parsed.data.email,
-      phone: parsed.data.phone ?? null,
-      interest_area: interest,
-      skills: parsed.data.skills ?? null,
-      availability: parsed.data.availability ?? null,
-      message: parsed.data.message ?? null,
-    });
-    setSaving(false);
-    if (error) {
+    try {
+      await submitVolunteerApplication({ data: { ...parsed.data, interest_area: interest } });
+    } catch {
       toast.error("We couldn't submit your application. Please try again.");
       return;
+    } finally {
+      setSaving(false);
     }
     toast.success("Thank you for volunteering. Our team will reach out.");
     form.reset();
