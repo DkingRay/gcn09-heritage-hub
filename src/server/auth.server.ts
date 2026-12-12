@@ -6,20 +6,34 @@ import { tanstackStartCookies } from "better-auth/tanstack-start";
 import { getDb, schema } from "./db.server";
 import { escapeHtml, sendEmail } from "./email.server";
 
+const env = (name: string) => process.env[name] || undefined;
+
 function siteUrl() {
-  if (process.env["BETTER_AUTH_URL"]) return process.env["BETTER_AUTH_URL"];
-  if (process.env["VERCEL_PROJECT_PRODUCTION_URL"]) {
-    return `https://${process.env["VERCEL_PROJECT_PRODUCTION_URL"]}`;
+  // Preview deployments use their own address, so links in emails point back to them.
+  if (env("VERCEL_ENV") === "preview") {
+    const host = env("VERCEL_BRANCH_URL") ?? env("VERCEL_URL");
+    if (host) return `https://${host}`;
   }
+  const configured = env("BETTER_AUTH_URL");
+  if (configured) return configured;
+  const production = env("VERCEL_PROJECT_PRODUCTION_URL");
+  if (production) return `https://${production}`;
   return "http://localhost:3000";
+}
+
+/** Every address this deployment can be opened at on Vercel. */
+function vercelOrigins() {
+  return ["VERCEL_URL", "VERCEL_BRANCH_URL", "VERCEL_PROJECT_PRODUCTION_URL"]
+    .map(env)
+    .filter((host): host is string => !!host)
+    .map((host) => `https://${host}`);
 }
 
 function createAuth() {
   return betterAuth({
     baseURL: siteUrl(),
-    secret: process.env["BETTER_AUTH_SECRET"],
-    // Vercel preview deployments get their own address; allow it too.
-    trustedOrigins: process.env["VERCEL_URL"] ? [`https://${process.env["VERCEL_URL"]}`] : [],
+    secret: env("BETTER_AUTH_SECRET"),
+    trustedOrigins: vercelOrigins(),
     database: drizzleAdapter(getDb(), {
       provider: "pg",
       schema: {
